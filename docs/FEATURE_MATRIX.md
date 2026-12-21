@@ -1,0 +1,69 @@
+# Matriks Fitur & Otorisasi (`FEATURE_MATRIX.md`)
+
+Dokumen ini memetakan seluruh fitur aplikasi **POS (`pos_andro`)**, bukti implementasi referensi Laravel (`D:\Code\pos`), adaptasi mobile, serta matriks otorisasi sementara.
+
+> **Status Otorisasi**: Matriks akses peran di bawah ini merupakan **Adaptasi Mobile yang Telah Disetujui (`DEC-015`: `Approved`)** untuk diimplementasikan dan ditegakkan baik pada navigasi maupun layanan bisnis yang relevan. Matriks ini **bukan** klaim bahwa seluruh akses pada referensi Laravel berjalan seragam demikian—Bagian 3 dokumen ini tetap menyimpan ketidakkonsistenan yang ditemukan pada kode sumber Laravel sebagai referensi historis.
+
+## 1. Destinasi Default Pasca-Login (Disetujui — `DEC-015`)
+
+| Peran (`roles.name`) | Rute Awal Mobile | Perbandingan Laravel (`routes/web.php:16-22` & `DashboardController.php:16-18`) |
+| --- | --- | --- |
+| `Owner` (`owner`) | `/dashboard` | Sama: `owner` diarahkan ke `dashboard` |
+| `Admin` (`admin`) | `/pos` | Sama: `routes/web.php` mengarahkan selain `owner` ke `pos.index` (dashboard tetap dapat diakses via menu) |
+| `Cashier` (`cashier`) | `/pos` | Sama: `cashier` diarahkan ke `pos.index` dan `DashboardController` menolak/redirect `cashier` ke `pos.index` |
+
+## 2. Inventaris Fitur Lengkap
+
+Keterangan akses: `Ya` = diizinkan, `Pribadi` = hanya milik user aktif, `Tidak` = ditolak di UI, rute, dan service. *(Untuk matriks keterlacakan lengkap seluruh 37 aturan bisnis termasuk klasifikasi lintas-lapisan dan skenario uji, lihat [BUSINESS_RULES.md](BUSINESS_RULES.md) Bagian 8.)*
+
+| Feature ID | Modul | Nama Fitur | Deskripsi | Owner | Admin | Cashier | Bukti Laravel | Adaptasi Mobile | Prioritas | Status | Rule ID Terkait | Task |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `AUTH-001` | Auth | Splash & Cek Sesi Lokal | Inisialisasi DB/seed & validasi sesi *remember device* aktif | Ya | Ya | Ya | `routes/web.php:16-24` | Layar splash native + validasi ulang sesi tersimpan terhadap status `is_active` di SQLite (`DEC-016`) | Tinggi | Selesai (`TASK 002`) | `AUTH-BR-001`, `AUTH-BR-003` | `009` |
+| `AUTH-002` | Auth | Login Lokal | Masuk dengan email & kata sandi lokal, *remember device*, dan *demo quick-fill* | Ya | Ya | Ya | `AuthenticatedSessionController` | Tanpa email server; *quick-fill* tidak mem-bypass cek `is_active` maupun otorisasi (`DEC-016`) | Tinggi | Selesai (`TASK 002`) | `AUTH-BR-001`, `AUTH-BR-003` | `009` |
+| `AUTH-003` | Auth | Logout | Keluar dari sesi aktif & bersihkan sesi *remember device* | Ya | Ya | Ya | `routes/auth.php:57-58` | Hapus sesi lokal & arahkan ke `/login` | Tinggi | Selesai (`TASK 002`) | `AUTH-BR-001`, `AUTH-BR-003` | `009` |
+| `AUTH-004` | Auth | Navigasi & Otorisasi Berbasis Peran | Menu, guard rute, serta penegakan otorisasi layanan sesuai `DEC-015` | Ya | Ya | Ya | `sidebar.blade.php`, `RoleMiddleware` | Guard GoRouter + cek peran di service (`AuthorizationService`) | Tinggi | Selesai (`TASK 002`) | `AUTH-BR-001`, `MOB-BR-012` | `010` |
+| `DASH-001` | Dashboard | Ringkasan KPI Harian | Penjualan, transaksi, laba kotor, stok menipis, kas hari ini | Ya | Ya | Tidak | `DashboardController`, `ReportService::getDashboardMetrics` | Kartu metrik grid 2 kolom responsif | Tinggi | Selesai (`TASK 002`) | `REPORT-BR-001`, `REPORT-BR-002`, `MOB-BR-012` | `011` |
+| `DASH-002` | Dashboard | Grafik Penjualan & Laba 7 Hari | Tren penjualan & laba kotor 7 hari terakhir | Ya | Ya | Tidak | `ReportService::getSalesChart` | Grafik ringkas ramah layar portrait (`SalesProfitChart`) | Sedang | Selesai (`TASK 002`) | `REPORT-BR-001`, `REPORT-BR-002`, `MOB-BR-012` | `011` |
+| `DASH-003` | Dashboard | Produk Terlaris & Transaksi Terbaru | Top 5 produk bulan ini & 5 transaksi terbaru | Ya | Ya | Tidak | `ReportService::getDashboardMetrics`, `getRecentTransactions` | Daftar kartu ringkas dari agregasi SQLite | Sedang | Selesai (`TASK 002`) | `REPORT-BR-001`, `REPORT-BR-002`, `MOB-BR-012` | `011` |
+| `POS-001` | POS | Katalog Produk POS | Menampilkan produk aktif (`is_active=1`, `stock>0`) tanpa harga beli | Ya | Ya | Ya | `Cashier\TransactionController::index` | Grid/list kartu produk + filter kategori; tanpa menampilkan `purchase_price` | Tinggi | Belum Dimulai | `POS-BR-001` | `012` |
+| `POS-002` | POS | Pencarian Nama, SKU, & Barcode | Pencarian teks & submit cepat SKU/barcode persis | Ya | Ya | Ya | `cashier/pos/index.blade.php:365-373,424-440` | Input teks `AppSearchField` (tanpa kamera) | Tinggi | Belum Dimulai | `POS-BR-002` | `012` |
+| `CART-001` | Cart | Kelola Keranjang Belanja | Tambah, ubah qty `+`/`-`, hapus item, batas stok | Ya | Ya | Ya | `cashier/pos/index.blade.php:442-482` | Layar/sheet keranjang smartphone; diskon & pajak default `0` tanpa kontrol edit (`DEC-017`) | Tinggi | Belum Dimulai | `POS-BR-003`, `POS-BR-006`, `POS-BR-007`, `MOB-BR-002` | `013` |
+| `CHECKOUT-001` | Checkout | Pembayaran & Checkout Atomik | Pilih `cash`/`debit`/`qris`, hitung kembalian, simpan atomik | Ya | Ya | Ya | `TransactionService::processTransaction`, `TransactionController::store` | Hanya `cash`, `debit`, `qris` (dicatat saja tanpa gateway; `credit` & edit diskon/pajak di luar UI awal per `DEC-017`) | Tinggi | Belum Dimulai | `POS-BR-004`, `POS-BR-005`, `POS-BR-006`, `POS-BR-007`, `POS-BR-008`, `POS-BR-009`, `POS-BR-010`, `POS-BR-011`, `POS-BR-012`, `STOCK-BR-001`, `CASH-BR-001`, `CASH-BR-002`, `MOB-BR-001`, `MOB-BR-002`, `MOB-BR-003`, `MOB-BR-004`, `MOB-BR-005`, `MOB-BR-006`, `MOB-BR-008` | `014` |
+| `RECEIPT-001` | Receipt | Struk Digital | Tampilkan rincian struk setelah bayar & dari riwayat | Ya | Ya | Ya | `cashier/pos/index.blade.php:263-312` | Tampilan struk digital di layar (tanpa printer Bluetooth) | Tinggi | Belum Dimulai | `POS-BR-005`, `POS-BR-008`, `POS-BR-009`, `POS-BR-010`, `POS-BR-012` | `014` |
+| `PRODUCT-001` | Products | Daftar & Detail Produk | Lihat semua produk (termasuk nonaktif/habis & harga beli) & cari | Ya | Ya | Tidak *(hanya via POS tanpa harga beli)* | `Admin\ProductController::index` | Daftar dengan badge stok & filter; ditolak untuk `Cashier` | Tinggi | Belum Dimulai | `MOB-BR-010`, `MOB-BR-012` | `015` |
+| `PRODUCT-002` | Products | Tambah & Ubah Produk | Kelola SKU, barcode, kategori, supplier, harga beli/jual, min stok, aktif | Ya | Ya | Tidak | `ProductController::store`, `update` | Form mobile dengan validasi integer rupiah >= 0 | Tinggi | Belum Dimulai | `MOB-BR-001`, `MOB-BR-012` | `015` |
+| `PRODUCT-003` | Products | Nonaktifkan / Hapus Produk Aman | Hapus jika belum ditransaksikan; set `is_active=0` jika sudah | Ya | Ya | Tidak | `ProductController::destroy:93-109` | Dialog konfirmasi + proteksi historis | Sedang | Belum Dimulai | `MOB-BR-010`, `MOB-BR-012` | `015` |
+| `CAT-001` | Categories | Kelola Kategori Produk | Daftar, tambah, ubah, hapus kategori aman | Ya | Ya | Tidak | `Admin\CategoryController` | CRUD ringkas + tolak hapus bila masih dipakai produk | Sedang | Belum Dimulai | `MOB-BR-012` | `016` |
+| `SUPPLIER-001` | Suppliers | Kelola Supplier | Daftar, detail + daftar produk, tambah, ubah, hapus | Ya | Ya | Tidak | `Admin\SupplierController` | CRUD mobile + hapus mengatur `supplier_id = NULL` | Sedang | Belum Dimulai | `MOB-BR-012` | `016` |
+| `STOCK-001` | Stock | Penyesuaian Stok Manual | Set target stok baru & catatan mutasi | Ya | Ya | Tidak | `ProductController::updateStock`, `StockService::adjustStock` | Sheet/form penyesuaian stok atomik | Tinggi | Belum Dimulai | `STOCK-BR-003`, `MOB-BR-008`, `MOB-BR-012` | `017` |
+| `STOCK-002` | Stock | Riwayat Mutasi Stok | Daftar riwayat `in`, `out`, `adjustment`, `return` & filter | Ya | Ya | Tidak | `Admin\StockMovementController::index` | Filter produk, tipe, tanggal | Sedang | Belum Dimulai | `STOCK-BR-001`, `STOCK-BR-002`, `STOCK-BR-003`, `MOB-BR-012` | `017` |
+| `TRX-001` | Transactions | Riwayat & Detail Transaksi | Daftar transaksi + filter tanggal/status + detail item | Ya *(Semua & Pribadi)* | Ya *(Semua & Pribadi)* | Pribadi *(milik sendiri saja)* | `Admin\TransactionHistoryController`, `TransactionPolicy::view` | Cashier dibatasi `user_id = currentUser.id` di service & UI | Tinggi | Belum Dimulai | `POS-BR-005`, `MOB-BR-009`, `MOB-BR-012` | `018` |
+| `TRX-002` | Transactions | Pembatalan (*Void*) Transaksi | Ubah status ke `voided`, retur stok, balik kas tunai | Tidak | Ya | Tidak | `TransactionHistoryController::void`, `TransactionService::voidTransaction`, `TransactionPolicy::void` | Hanya Admin + konfirmasi ganda + cek status di transaksi DB | Tinggi | Belum Dimulai | `STOCK-BR-002`, `CASH-BR-003`, `CASH-BR-004`, `MOB-BR-007`, `MOB-BR-008`, `MOB-BR-009`, `MOB-BR-012` | `018` |
+| `CASH-001` | Cash | Manajemen Kas Masuk/Keluar | Lihat ringkasan & riwayat kas harian + catat kas manual | Ya | Ya | Tidak | `Admin\CashController`, `CashService` | Filter tanggal + form entri manual `in`/`out` | Tinggi | Belum Dimulai | `CASH-BR-001`, `CASH-BR-002`, `CASH-BR-003`, `MOB-BR-001`, `MOB-BR-012` | `019` |
+| `REPORT-001` | Reports | Laporan Penjualan | Ringkasan omzet, diskon, per metode bayar, rata-rata & harian | Ya | Ya | Tidak | `Admin\ReportController::sales`, `ReportService::getSalesReport` | Pemilih rentang tanggal + kartu ringkasan mobile | Tinggi | Belum Dimulai | `REPORT-BR-001`, `REPORT-BR-002`, `MOB-BR-012` | `020` |
+| `REPORT-002` | Reports | Laporan Keuntungan | Pendapatan, COGS historis, laba kotor, margin, per produk | Ya | Ya | Tidak | `Admin\ReportController::profit`, `ReportService::getProfitReport` | Perhitungan berbasis `transaction_details.purchase_price` | Tinggi | Belum Dimulai | `REPORT-BR-001`, `REPORT-BR-002`, `REPORT-BR-003`, `MOB-BR-012` | `020` |
+| `USER-001` | Users | Manajemen Pengguna | Daftar, tambah, ubah, aktif/nonaktif, hapus aman user | Tidak | Ya | Tidak | `Admin\UserController`, `sidebar.blade.php:65` | Hanya Admin; cegah nonaktif/hapus diri sendiri & Admin aktif terakhir (`MOB-BR-011`) | Sedang | Belum Dimulai | `AUTH-BR-001`, `AUTH-BR-002`, `MOB-BR-011`, `MOB-BR-012` | `021` |
+| `PROFILE-001` | Profile | Profil & Ubah Kata Sandi | Ubah nama, email, kata sandi lokal pengguna aktif | Ya | Ya | Ya | `ProfileController` | Tanpa hapus akun sendiri & tanpa verifikasi email offline (`DEC-016`) | Sedang | Belum Dimulai | `AUTH-BR-001`, `AUTH-BR-002` | `021` |
+| `DEMO-001` | Demo | Reset Data Demo | Hapus & seed ulang seluruh data demo secara atomik | Tidak | Ya | Tidak | Fitur khusus demonstrasi mobile | Memerlukan konfirmasi eksplisit + refresh state aplikasi | Sedang | Belum Dimulai | `MOB-BR-008`, `MOB-BR-012` | `022` |
+
+## 3. Inkonsistensi Diketahui pada Referensi Laravel (`D:\Code\pos`) — Referensi Historis
+
+Inspeksi langsung terhadap kode Laravel mengungkap lima ketidakkonsistenan utama antara rute (`routes/web.php`), policy (`app/Policies/`), controller, dan navigasi (`resources/views/layouts/partials/sidebar.blade.php`):
+
+1. **Izin Checkout untuk `Owner`**:
+   - *Fakta Laravel*: `routes/web.php` baris 58 (`role:cashier,admin,owner`) dan `sidebar.blade.php` baris 76 mengizinkan `Owner` membuka `/pos` dan `POST /pos`. Namun, `TransactionPolicy::create()` (`TransactionPolicy.php:35-39`) hanya mengizinkan `cashier` dan `admin` (meski `TransactionController` tidak memanggil `$this->authorize('create', ...)`).
+   - *Adaptasi Mobile Disetujui (`DEC-015`)*: `Owner`, `Admin`, dan `Cashier` dapat mengakses POS & Checkout.
+2. **Izin Pembatalan (*Void*) Transaksi**:
+   - *Fakta Laravel*: `routes/web.php` baris 36 & 45 meletakkan `POST /admin/transactions/{transaction}/void` di dalam grup `role:admin,owner`, dan `TransactionHistoryController::void()` tidak memanggil policy. Sebaliknya, `TransactionPolicy::void()` (`TransactionPolicy.php:60-63`) dan tampilan tombol Void (`admin/transactions/index.blade.php:63`) membatasi aksi ini **hanya untuk `admin`**.
+   - *Adaptasi Mobile Disetujui (`DEC-015`)*: Hanya `Admin` yang berhak membatalkan (*void*) transaksi; `Owner` dapat melihat semua riwayat tanpa tombol/izin void.
+3. **Izin Manajemen Pengguna (`UserController`)**:
+   - *Fakta Laravel*: `routes/web.php` baris 36 & 53–54 meletakkan `/admin/users` dan `/admin/users/{user}/toggle` di dalam grup `role:admin,owner`. Namun `sidebar.blade.php` baris 65 hanya menampilkan menu "Manajemen User" untuk `admin`.
+   - *Adaptasi Mobile Disetujui (`DEC-015`)*: Hanya `Admin` yang mengakses Manajemen Pengguna.
+4. **Riwayat Transaksi untuk `Cashier`**:
+   - *Fakta Laravel*: `TransactionPolicy::view()` (`TransactionPolicy.php:23-30`) menyatakan kasir hanya boleh melihat transaksi miliknya sendiri, dan `sidebar.blade.php` baris 41 menampilkan menu "Riwayat Transaksi" kepada `admin` dan `cashier`. Namun rute `/admin/transactions` (`routes/web.php:36,43-44`) hanya mengizinkan `admin,owner` sehingga tautan menu tersebut akan menghasilkan `403 Unauthorized` bagi kasir.
+   - *Adaptasi Mobile Disetujui (`DEC-015`)*: `Cashier` memiliki akses terfilter ke **riwayat transaksi pribadinya saja** (`user_id == currentUser.id`).
+5. **Visibilitas Manajemen Kas (`CashController`)**:
+   - *Fakta Laravel*: `routes/web.php` baris 36 & 47–48 mengizinkan `admin,owner` mengakses `/admin/cash`. Namun `sidebar.blade.php` baris 41 & 49 menempatkan menu "Kas Masuk / Keluar" di dalam blok `@if(in_array(role, [ADMIN, CASHIER]))`, sehingga `Owner` tidak melihat menu kas dan `Cashier` melihat menu yang ditolak `403` oleh rute.
+   - *Adaptasi Mobile Disetujui (`DEC-015`)*: `Owner` dan `Admin` dapat mengakses Manajemen Kas; `Cashier` tidak.
+
+*(Catatan tambahan: `ProductPolicy::delete()` membatasi penghapusan produk hanya untuk `admin`, sedangkan `routes/web.php:36-37` mengizinkan `admin,owner` mengakses seluruh resource produk dan `ProductController::destroy()` tidak memanggil policy. Pada adaptasi mobile yang disetujui `DEC-015`, `Owner` dan `Admin` sama-sama mengelola produk dengan mekanisme penonaktifan aman `MOB-BR-010`.)*
