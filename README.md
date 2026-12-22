@@ -1,95 +1,163 @@
 # PosAndro
 
-PosAndro adalah aplikasi demo kasir **Android** berbasis Flutter. Produk, stok, transaksi, dan sesi tersimpan secara lokal di perangkat menggunakan SQLite dan preferensi lokal. Aplikasi dapat digunakan secara offline setelah terpasang. Memindahkan kode melalui GitHub tidak ikut memindahkan database perangkat.
+<p align="center">
+  <strong>Offline-first Point of Sale for Android</strong><br>
+  Flutter · SQLite · Riverpod · GoRouter
+</p>
 
-Aplikasi mencakup katalog kasir, keranjang, pembayaran, struk, kategori, pemasok, mutasi stok, riwayat penjualan, pembatalan transaksi, kas, laporan, dan pengelolaan pengguna. Akses bergantung pada peran Owner, Admin, atau Kasir. Debit dan QRIS hanya dicatat. Aplikasi tidak menghubungi bank atau memindahkan uang.
+PosAndro adalah aplikasi kasir Android berbasis Flutter. Data operasional seperti produk, kategori, pemasok, stok, transaksi, kas, dan sesi pengguna dikelola secara lokal menggunakan SQLite dan penyimpanan preferensi perangkat. Aplikasi dapat digunakan tanpa koneksi internet setelah terpasang.
 
-> Gunakan data uji. Akun demo tersedia di aplikasi. Menghapus aplikasi atau mereset data demo dapat menghilangkan transaksi lokal.
+> **Status proyek:** dokumentasi ini menjelaskan struktur dan kemampuan yang ditemukan pada source code yang disertakan. Periksa `docs/DEVELOPMENT_PROGRESS.md` dan `docs/TASK005.md` untuk status task dan bukti validasi terakhir.
 
-## Melihat isi kategori
+## ✨ Fitur utama
 
-1. Masuk dengan akun demo **Owner** atau **Admin**.
-2. Buka menu **Kategori** untuk masuk ke halaman **Kategori Produk** dan ketuk kartu kategori atau tulisan **Lihat produk**. Ikon pensil dan tempat sampah tetap digunakan untuk mengubah dan menghapus kategori.
-3. Cari berdasarkan nama, SKU, atau barcode. Daftar menampilkan harga jual, stok, dan status. Produk nonaktif dan stok habis ikut dihitung.
-4. Tekan tombol kembali untuk memilih kategori lain. Pencarian ini terpisah dari filter halaman Produk dan katalog kasir.
+- **Point of Sale** — katalog produk, pencarian, keranjang, checkout, dan struk digital.
+- **Inventaris** — produk, kategori, pemasok, penyesuaian stok, dan riwayat mutasi.
+- **Transaksi & keuangan** — riwayat transaksi, pembatalan sesuai otorisasi, pencatatan kas masuk/keluar.
+- **Laporan** — ringkasan penjualan dan keuntungan berdasarkan rentang tanggal.
+- **Pengguna** — autentikasi lokal, profil, dan hak akses Owner, Admin, serta Kasir.
+- **UI system** — tema dan komponen reusable dengan font Plus Jakarta Sans.
 
-## Menyiapkan laptop Windows baru
+Pembayaran debit dan QRIS pada implementasi ini dicatat sebagai metode pembayaran; aplikasi tidak terhubung ke bank atau memproses perpindahan dana.
 
-Gunakan PowerShell dari folder proyek yang berisi `pubspec.yaml`. Sediakan internet untuk mengunduh SDK dan dependensi pertama kali. Versi acuan berasal dari [catatan build proyek](docs/TASK005.md).
+## 🧱 Teknologi
 
-1. Pasang Git, Flutter SDK **3.47.1** (termasuk Dart **3.13.1**) dan JDK **25**. Tambahkan folder `bin` Flutter dan Java ke PATH. Atur `JAVA_HOME` ke folder JDK. Buka ulang PowerShell.
-2. Pasang Android Studio. Di **SDK Manager**, instal Android SDK Platform 36, Build Tools 36.0.0, Platform Tools, Command-line Tools, NDK 28.2.13676358 dan CMake 4.1.2. Gunakan **Show Package Details** untuk memilih versi. Gradle 9.3.1 diunduh oleh wrapper proyek.
-3. Klon repositori yang sudah berisi seluruh kode. Ganti URL contoh di bawah dengan URL GitHub sendiri. Jika sudah menyalin proyek lengkap, langsung masuk ke foldernya.
+| Area | Teknologi |
+|---|---|
+| Framework | Flutter / Dart |
+| Database lokal | SQLite melalui `sqflite` |
+| State management | Riverpod |
+| Navigasi | GoRouter |
+| Preferensi lokal | `shared_preferences` |
+| Hashing | `crypto` |
+| Format tanggal/angka | `intl` |
+| UI | Material 3 + Plus Jakarta Sans |
+
+## 🚀 Mulai dalam 5 langkah
+
+### 1. Siapkan toolchain
+
+Lingkungan acuan yang dicatat proyek:
+- Flutter SDK **3.47.1** (Dart **3.13.1**)
+- JDK **25**
+- Android Studio dan Android SDK Platform **36**
+- Android Build Tools **36.0.0**
+- Android Platform Tools
+- NDK **28.2.13676358** dan CMake **4.1.2**
+
+Gunakan versi yang sama untuk mengurangi perbedaan lingkungan. Pastikan `flutter` dan `java` dapat dipanggil dari PowerShell.
+
+### 2. Buka folder proyek
+
+Ekstrak repository, lalu buka PowerShell pada direktori yang berisi `pubspec.yaml`.
 
 ```powershell
-git clone https://github.com/USERNAME/PosAndro.git PosAndro
-cd PosAndro
+cd D:\Code\PosAndro
 ```
 
-4. Jika ada drive D yang dapat ditulis, jalankan perintah berikut di setiap sesi PowerShell baru. Skrip mengarahkan cache ke `D:\DevCache`.
+### 3. Siapkan cache (Windows dengan drive D:)
+
+Pada setiap sesi PowerShell baru, jalankan:
 
 ```powershell
 . .\scripts\dev_env.ps1
 ```
 
-Jika laptop tidak punya drive D, gunakan dua pengaturan berikut sebagai pengganti skrip pada sesi tersebut. Jalankan perintah build manual di bawah karena skrip verifikasi memanggil ulang skrip drive D.
+Skrip ini mengarahkan cache Pub dan Gradle ke `D:\DevCache`. Jika tidak memiliki drive D:, gunakan alternatif pada [Getting Started](docs/GETTING_STARTED.md).
 
-```powershell
-$env:GRADLE_USER_HOME = Join-Path $env:LOCALAPPDATA 'PosAndro\Gradle'
-$env:PUB_CACHE = Join-Path $env:LOCALAPPDATA 'PosAndro\Pub'
-```
-
-5. Periksa SDK, tinjau lisensi Android, lalu unduh dependensi.
+### 4. Ambil dependensi dan periksa environment
 
 ```powershell
 flutter --version
 java -version
-flutter config --jdk-dir "$env:JAVA_HOME"
-flutter doctor --android-licenses
 flutter doctor -v
 flutter pub get
 ```
 
-Jika Flutter tidak menemukan SDK Android, salin **Android SDK Location** dari SDK Manager lalu jalankan `flutter config --android-sdk "C:\lokasi\Android\Sdk"` dengan lokasi tersebut. Periksa kembali bagian Android toolchain dengan `flutter doctor -v`.
+Selesaikan masalah Android toolchain yang dilaporkan `flutter doctor` sebelum melanjutkan.
 
-6. Nyalakan emulator Android melalui Device Manager atau hubungkan ponsel Android 7.0 ke atas dengan USB debugging aktif. Izinkan koneksi pada ponsel.
+### 5. Jalankan aplikasi
+
+Hubungkan ponsel Android dengan USB debugging atau nyalakan emulator dari Android Studio.
 
 ```powershell
 flutter devices
 flutter run
 ```
 
-Jika ada beberapa perangkat, gunakan `flutter run -d ID_PERANGKAT` sesuai hasil `flutter devices`. Pilih akun demo dan tekan **Masuk**.
+Jika lebih dari satu perangkat terdeteksi:
 
-## Pengujian dan APK
+```powershell
+flutter run -d ID_PERANGKAT
+```
+
+## 🧪 Validasi sebelum commit
+
+Jalankan dari root project:
 
 ```powershell
 dart format lib test
 flutter analyze
 flutter test -j 1
-flutter build apk --release
 ```
 
-Pada laptop dengan drive D, `.\scripts\verify_release.ps1` menjalankan pemeriksaan format, analisis, tes dan build sekaligus. Hasil APK berada di `build/app/outputs/flutter-apk/app-release.apk`. Konfigurasi demo memakai kunci debug lokal. Siapkan kunci rilis sendiri sebelum distribusi publik. Jika tanda tangan berbeda di laptop baru, gunakan emulator atau perangkat uji terpisah agar data instalasi lama tetap utuh.
-
-## Push pertama ke GitHub
-
-Buat repositori GitHub kosong. Dari folder proyek lengkap, ganti URL contoh, lalu periksa berkas yang masuk ke staging sebelum commit.
+Untuk pemeriksaan lengkap beserta build APK release pada lingkungan Windows yang menggunakan drive D::
 
 ```powershell
-git init
-git add .
-git status --short
-git diff --cached --stat
+.\scripts\verify_release.ps1
 ```
 
-Pastikan `pubspec.lock`, aset font, kode, dan Gradle wrapper ikut tercatat. Periksa agar kunci, data pribadi, dump Java, dan konfigurasi lokal tidak ikut masuk. Aturan ignore hanya berlaku untuk file yang belum dilacak. Jika file lokal sudah dilacak, gunakan `git rm --cached -- "lokasi/file"` untuk mengeluarkannya dari indeks tanpa menghapus salinan di laptop.
+APK hasil build berada di:
 
-```powershell
-git commit -m "Tambahkan PosAndro dan daftar produk per kategori"
-git branch -M main
-git remote add origin https://github.com/USERNAME/PosAndro.git
-git push -u origin main
+```text
+build/app/outputs/flutter-apk/app-release.apk
 ```
 
-Jika proyek sudah memiliki remote, periksa `git remote -v` dan lewati penambahan origin jika alamatnya sudah benar.
+## 🗂️ Peta direktori
+
+```text
+lib/
+├── app.dart
+├── main.dart
+├── core/
+│   ├── database/       # Database, schema, demo seeder
+│   ├── providers/      # Provider bersama
+│   ├── router/         # Konfigurasi navigasi
+│   ├── theme/          # Design tokens dan theme
+│   ├── utils/          # Formatter dan validator
+│   └── widgets/        # Komponen UI reusable
+└── features/
+    ├── auth/ dashboard/ design_preview/
+    ├── pos/ products/ categories/ suppliers/
+    ├── stock/ transactions/ cash/ reports/
+    └── users/ profile/
+```
+
+## 📚 Dokumentasi proyek
+
+| Dokumen | Isi |
+|---|---|
+| [Getting Started](docs/GETTING_STARTED.md) | Instalasi toolchain, inisialisasi, run pertama, dan troubleshooting |
+| [Project Overview](docs/PROJECT_OVERVIEW.md) | Ringkasan produk, fitur, teknologi, dan batasan |
+| [Developer Guide](docs/DEVELOPER_GUIDE.md) | Alur kerja harian, standar kode, testing, dan Git |
+| [Documentation Index](docs/DOCUMENTATION_INDEX.md) | Peta seluruh dokumentasi yang tersedia |
+| [Architecture](docs/ARCHITECTURE.md) | Struktur dan alur arsitektur |
+| [Business Rules](docs/BUSINESS_RULES.md) | Aturan bisnis dan validasi |
+| [Database Schema](docs/DATABASE_SCHEMA.md) | Skema tabel dan relasi |
+| [Design System](docs/DESIGN_SYSTEM.md) | Token, komponen, dan pedoman UI |
+| [Feature Matrix](docs/FEATURE_MATRIX.md) | Daftar fitur dan cakupannya |
+| [Decisions](docs/DECISIONS.md) | Catatan keputusan teknis |
+| [Development Progress](docs/DEVELOPMENT_PROGRESS.md) | Roadmap dan status pengerjaan |
+| [Testing Strategy](docs/TESTING_STRATEGY.md) | Strategi pengujian |
+| [Task 005](docs/TASK005.md) | Integrasi, finalisasi, dan release |
+
+## 🔐 Data dan keamanan
+
+- Gunakan data demo untuk pengembangan dan pengujian.
+- Database operasional disimpan di perangkat; mengkloning repository tidak memindahkan database dari perangkat lain.
+- Jangan commit file rahasia, database pengguna, signing key, atau konfigurasi lokal.
+- Jangan menganggap pencatatan debit/QRIS sebagai integrasi pembayaran sungguhan.
+
+## 🤝 Kontribusi
+
+Sebelum mengubah kode, baca `AGENTS.md`, `GEMINI.md`, dan dokumen terkait di `docs/`. Pertahankan pola arsitektur, aturan bisnis, dan keputusan yang sudah disepakati. Perbarui dokumentasi progres ketika task benar-benar selesai dan sertakan hasil perintah validasi yang dijalankan.
